@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HybridShield — Hybrid On-Device/Cloud AI SOC Triage</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+    <!-- VENDOR-IMPORTMAP:START -->
+    <script type="importmap">{"imports":{"https://www.gstatic.com/firebasejs/12.19.0/":"./vendor/firebase/"}}</script>
+    <!-- VENDOR-IMPORTMAP:END -->
+    <!-- Local copy first (created by `node setup-offline.mjs`); falls back to the CDN if it is missing. -->
+    <script src="vendor/tailwind-3.4.17.js" onerror="var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';document.head.appendChild(s)"></script>
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8 flex flex-col justify-between">
+
+    <div class="max-w-7xl mx-auto w-full space-y-5">
+
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-panel p-5 rounded-2xl shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-200 to-slate-400 bg-clip-text text-transparent">
+                        HybridShield <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 ml-2">Firebase AI Logic</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-0.5">Hybrid SOC triage: Firebase AI Logic PREFER_ON_DEVICE (Gemini Nano first, redacted cloud fallback with consent)</p>
+                </div>
+            </div>
+            
+            <!-- Live Hardware, Language Switcher & Nano Capability Detector -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-semibold cursor-pointer" title="Allows sending REDACTED text to cloud Gemini via Firebase AI Logic when Gemini Nano is unavailable. Required to use cloud AI without Nano."><input type="checkbox" id="cloudConsent" class="rounded bg-slate-900 border-slate-700 text-purple-500">Allow redacted cloud escalation (enables cloud AI)</label>
+                <button id="btnLangToggle" class="px-3 py-1.5 rounded-full bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-bold transition-all flex items-center gap-1.5" title="Switch SOC Report Output Language">
+                    <span>🌐</span>
+                    <span id="langLabel">Report Lang: EN</span>
+                </button>
+                <div id="nanoStatusBadge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                    <span>Probing Gemini Nano...</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 text-xs font-mono">
+                    Cost: <span class="text-emerald-400 font-bold">$0 on the Firebase Spark free tier</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero: one-line value proposition + primary call to action -->
+        <section id="heroIntro" class="glass-panel rounded-2xl p-6 md:p-8 border border-cyan-500/20 relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+            <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="max-w-3xl">
+                    <p class="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-2">Privacy-first SOC triage</p>
+                    <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">Analyze security logs with AI, without sending them to the cloud.</h2>
+                    <p class="text-sm text-slate-400 mt-3">Gemini Nano runs on your device. Sensitive identifiers are redacted before any model sees the log. The cloud is used only with your consent, and when no AI is available a local rule engine still gives you an answer.</p>
+                    <div class="flex flex-wrap gap-2 mt-4 text-xs font-semibold">
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/40 text-emerald-300">On-device first</span>
+                        <span class="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/40 text-purple-300">Cloud only with consent</span>
+                        <span class="px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300">Always an answer</span>
+                    </div>
+                </div>
+                <div class="flex flex-col items-stretch lg:items-end gap-2 shrink-0">
+                    <button id="btnHeroDemo" type="button" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 text-sm font-extrabold shadow-lg shadow-cyan-500/20 transition-all">▶ Run Guided Demo</button>
+                    <span class="text-[11px] text-slate-500 font-mono text-center lg:text-right">About 30 seconds. Chrome Desktop recommended.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Health bar: Auth / AI Logic / Ledger status -->
+        <div id="healthBar" class="flex flex-wrap gap-2"></div>
+
+        <!-- Live Hybrid Topology & Metrics Bar -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- Visual Hybrid Router Topology (5 Cols) -->
+            <div class="lg:col-span-5 glass-panel p-4 rounded-xl flex flex-col justify-between border-t-2 border-cyan-500/50">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Hybrid Inference Topology</span>
+                    <span id="activeRouteLabel" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400">IDLE</span>
+                </div>
+                
+                <div class="flex items-center justify-between px-2 py-3 relative">
+                    <div id="node-source" class="flex flex-col items-center z-10">
+                        <div class="w-11 h-11 rounded-xl bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-lg transition-all">🖥️</div>
+                        <span class="text-[10px] font-mono text-slate-400 mt-1">AD / LAPS Logs</span>
+                    </div>
+
+                    <div class="flex-grow h-0.5 bg-slate-800 mx-2 relative overflow-hidden">
+                        <div id="beam-edge" class="h-full w-full bg-emerald-400 -translate-x-full transition-transform duration-500"></div>
+                    </div>
+
+                    <div id="node-nano" class="flex flex-col items-center z-10">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-950/60 border-2 border-emerald-500/40 flex items-center justify-center text-lg shadow-lg shadow-emerald-500/10 transition-all">🧠</div>
+                        <span class="text-[10px] font-mono text-emerald-400 font-bold mt-1">Gemini Nano</span>
+                        <span class="text-[9px] text-slate-500">On-Device</span>
+                    </div>
+
+                    <div class="flex-grow h-0.5 bg-slate-800 mx-2 relative overflow-hidden">
+                        <div id="beam-cloud" class="h-full w-full bg-purple-400 -translate-x-full transition-transform duration-500"></div>
+                    </div>
+
+                    <div id="node-cloud" class="flex flex-col items-center z-10">
+                        <div class="w-11 h-11 rounded-xl bg-purple-950/50 border-2 border-purple-500/40 flex items-center justify-center text-lg transition-all">☁️</div>
+                        <span class="text-[10px] font-mono text-purple-300 mt-1">Cloud Gemini</span>
+                        <span class="text-[9px] text-slate-500">Redacted Only</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics Cards (7 Cols) -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="glass-panel p-4 rounded-xl flex flex-col justify-between border-l-4 border-emerald-500">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Privacy Model</div>
+                    <div class="text-2xl font-extrabold text-emerald-400 my-1">Raw Logs Stay Local</div>
+                    <div class="text-[11px] text-slate-500">Raw logs are redacted in the browser first; only redacted text can reach the cloud, and only with consent</div>
+                </div>
+
+                <div class="glass-panel p-4 rounded-xl flex flex-col justify-between border-l-4 border-purple-500">
+                    <div class="text-xs font-semibold text-slate-400 uppercase">Inference Engine</div>
+                    <div id="engineModeCard" class="text-lg font-extrabold text-purple-300 my-1">Hybrid Ready</div>
+                    <div class="text-[11px] text-slate-500">Firebase Spark free-tier architecture</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary panels, collapsed by default so the first screen stays simple -->
+        <details id="moreInsights" class="group">
+            <summary class="cursor-pointer select-none text-xs font-mono text-slate-400 hover:text-cyan-300 px-1 py-1.5 transition-colors">More insights: session heatmap</summary>
+            <div class="mt-3 space-y-4">
+        <!-- Fleet-Wide Anomaly Heatmap (Dynamic Endpoint Telemetry) -->
+        <div class="glass-panel p-4 rounded-xl border border-slate-800/90">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Session Anomaly Heatmap (from analyzed events)</span>
+                    <span id="heatmapActiveScope" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">Live session</span>
+                </div>
+                <span id="heatmapAlertStatus" class="text-[11px] font-mono text-emerald-400">Status: no events analyzed yet</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs font-mono" id="fleetHeatmapGrid">
+                <div id="sector-dc" class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 transition-all">
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>SECTOR 01</span><span id="sector-dc-load" class="text-emerald-400">No alerts</span></div>
+                    <div class="font-bold text-slate-200 mt-0.5">Domain Controllers</div>
+                </div>
+                <div id="sector-sql" class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 transition-all">
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>SECTOR 02</span><span id="sector-sql-load" class="text-emerald-400">No alerts</span></div>
+                    <div class="font-bold text-slate-200 mt-0.5">SQL & Service SPNs</div>
+                </div>
+                <div id="sector-dmz" class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 transition-all">
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>SECTOR 03</span><span id="sector-dmz-load" class="text-emerald-400">No alerts</span></div>
+                    <div class="font-bold text-slate-200 mt-0.5">NTLM / Auth Gateways</div>
+                </div>
+                <div id="sector-fin" class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 transition-all">
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>SECTOR 04</span><span id="sector-fin-load" class="text-emerald-400">No alerts</span></div>
+                    <div class="font-bold text-slate-200 mt-0.5">Finance Workstations</div>
+                </div>
+                <div id="sector-edge" class="p-2.5 rounded-lg bg-cyan-950/30 border border-cyan-500/30 transition-all col-span-2 sm:col-span-1">
+                    <div class="flex justify-between text-[10px] text-slate-400"><span>EDGE DEFLECTION</span><span class="text-cyan-400">—</span></div>
+                    <div class="font-bold text-cyan-300 mt-0.5">Share Not Sent To Cloud</div>
+                </div>
+            </div>
+        </div>
+            </div>
+        </details>
+
+        <!-- Privacy Proof: what the AI actually receives -->
+        <div class="glass-panel p-4 rounded-xl border border-emerald-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Privacy Proof: what the AI receives</span>
+                </div>
+                <span id="pp-counts" class="text-[11px] font-mono text-slate-400">Run a scan to see the original log next to the redacted text.</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <div class="text-[10px] font-mono uppercase text-slate-500 mb-1">Original (stays in this browser)</div>
+                    <pre id="pp-raw" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-words min-h-[3.5rem]" dir="ltr">-</pre>
+                </div>
+                <div>
+                    <div class="text-[10px] font-mono uppercase text-slate-500 mb-1">Sent to the AI (redacted)</div>
+                    <pre id="pp-sent" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-words min-h-[3.5rem]" dir="ltr">-</pre>
+                </div>
+            </div>
+            <div class="mt-2.5 space-y-1">
+                <div id="pp-route" class="text-xs font-mono text-slate-400">No scan yet.</div>
+                <div class="text-[10px] font-mono text-slate-500">Audit ledger: the redacted text and the result are also saved to Firestore (per analyst). Raw logs are never saved or sent.</div>
+            </div>
+        </div>
+
+        <!-- Main Workspace Grid -->
+        <div id="workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Control Panel (Left 4 cols) -->
+            <div class="lg:col-span-4 glass-panel p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <span>🛡️</span> Attack Simulator & Scenarios
+                        </h2>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">DEMO SANDBOX</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-3">Launch a real-time streaming attack simulation or run preset incident drills:</p>
+
+                    <!-- Guided Demo -->
+                    <button id="btnGuidedDemo" class="w-full mb-3 p-3 rounded-xl bg-gradient-to-r from-emerald-950/90 to-cyan-950/80 hover:from-emerald-900 hover:to-cyan-900 border border-emerald-500/50 text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-emerald-200">▶ Run Guided Demo (3 scenarios)</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">START HERE</span>
+                        </div>
+                        <p class="text-[10px] text-emerald-300/70 mt-1">Routine (pre-filter), brute force and LAPS read, one after another, with the privacy proof updating live</p>
+                    </button>
+
+                    <!-- Live Streaming Attack Feed Button -->
+                    <button id="btnLiveStream" class="w-full mb-3 p-3 rounded-xl bg-gradient-to-r from-rose-950/90 to-amber-950/80 hover:from-rose-900 hover:to-amber-900 border border-rose-500/50 text-left transition-all shadow-lg shadow-rose-950/40 group">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-rose-200 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                                Start Live Attack Stream Feed
+                            </span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">REAL-TIME</span>
+                        </div>
+                        <p class="text-[10px] text-rose-300/70 mt-1">Streams randomized sample AD events and analyzes them via the hybrid router</p>
+                    </button>
+
+                    <div class="space-y-2">
+                        <button id="btnSecurity" class="w-full group p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/50 text-left transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-xs text-slate-200 group-hover:text-emerald-300">Drill 1: LAPS Credential Dump (4662)</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Hybrid</span>
+                            </div>
+                        </button>
+
+                        <button id="btnCustomPrompt" class="w-full group p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 text-left transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-xs text-slate-200 group-hover:text-cyan-300">Drill 2: Kerberoasting Anomaly (4769)</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">Hybrid</span>
+                            </div>
+                        </button>
+
+                        <button id="btnCloudReport" class="w-full group p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 text-left transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-xs text-slate-200 group-hover:text-purple-300">Drill 3: Anonymized Fleet Forecast</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 border border-purple-500/30">Cloud (redacted)</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Custom Log File Inspector (محدث مع دعم السحب والإفلات والتأثير البصري) -->
+                    <div class="mt-4 pt-3 border-t border-slate-800">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-semibold text-slate-300">Real Log File Inspector (.txt/.log/.csv)</span>
+                            <label class="flex items-center gap-1.5 text-[11px] text-cyan-400 cursor-pointer">
+                                <input type="checkbox" id="sanitizeToggle" checked disabled class="rounded bg-slate-900 border-slate-700 text-cyan-500">
+                                Auto-redact (always on)
+                            </label>
+                        </div>
+                        <div id="dropZone" class="flex items-center gap-3 border-2 border-dashed border-slate-800 rounded-xl p-2 bg-slate-900/50 transition-all duration-300">
+                            <label for="logFileInput" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer transition-all shrink-0">
+                                Choose File
+                            </label>
+                            <span id="fileNameDisplay" class="text-xs text-slate-400 truncate font-mono">No file chosen (or drop here)</span>
+                            <input type="file" id="logFileInput" accept=".txt,.log,.csv,.json" class="hidden" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Raw Log Tester -->
+                <div class="pt-3 border-t border-slate-800">
+                    <label for="manualLogInput" class="text-[11px] font-semibold text-slate-400 block mb-1.5">Or Paste Raw Suspicious Log Line:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="manualLogInput" placeholder="e.g. Event 4625 Failed logon Admin from 10.0.0.55..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 font-mono">
+                        <button id="btnAnalyzeManual" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all">Scan</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Console Output Panel (Right 8 cols) -->
+            <div class="lg:col-span-8 glass-panel p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+                        <h3 class="text-sm font-bold text-white">Live Hybrid AI Inference Console</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btnCopyPs" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-all">Copy PowerShell</button>
+    
+                        <!-- Unified Export As Dropdown -->
+                        <div class="relative inline-block text-left" id="exportDropdownWrapper">
+                            <button id="btnExportDropdown" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition-all flex items-center gap-1.5">
+                                <span>Export As</span>
+                                <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+
+                            <div id="exportDropdownMenu" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl bg-slate-900 border border-slate-700/90 shadow-2xl z-50 overflow-hidden divide-y divide-slate-800">
+                                <button id="btnExport" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-300 flex items-center justify-between transition-colors">
+                                    <span>📄 Executive Briefing</span>
+                                    <span class="text-[10px] font-mono text-cyan-400">PDF</span>
+                                </button>
+                                <button id="btnExportJson" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-purple-500/15 hover:text-purple-300 flex items-center justify-between transition-colors">
+                                    <span>⚙️ SIEM Telemetry</span>
+                                    <span class="text-[10px] font-mono text-purple-400">JSON</span>
+                                </button>
+                                <button id="btnExportMd" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-indigo-500/15 hover:text-indigo-300 flex items-center justify-between transition-colors">
+                                    <span>📝 Incident Runbook</span>
+                                    <span class="text-[10px] font-mono text-indigo-400">MD</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div> 
+
+                    <button id="btnClear" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all">Clear</button>
+                </div>
+
+                <!-- Output Box -->
+                <div id="outputBox" class="bg-slate-950/90 border border-slate-800/80 rounded-xl p-4 h-96 overflow-y-auto font-mono text-xs space-y-3 shadow-inner">
+                    <div class="text-slate-500 italic">// HybridShield initialized. Checking Chrome Built-in Gemini Nano & Firebase AI Logic...</div>
+                </div>
+
+                <!-- Telemetry Footer -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 text-xs font-mono">
+                    <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 flex items-center gap-2" id="inferenceType">
+                        <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        <span class="text-slate-400">Execution: Standby</span>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 flex items-center justify-between" id="executionTime">
+                        <span>Latency: 0.0ms</span>
+                    </div>
+                    <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 text-emerald-400 text-right font-bold">
+                        <span>Firebase AI Logic (Free)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Copy Notification Toast -->
+    <div id="copyToast" class="fixed bottom-6 left-6 bg-cyan-950/95 border border-cyan-500/50 text-cyan-300 font-mono text-xs px-4 py-2.5 rounded-xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+        <span>✓ PowerShell Remediation Copied to Clipboard!</span>
+    </div>
+
+    <script>
+        // App Check debug token: developer machine only. On the deployed site it would be downloadable by anyone and the
+        // SDK prints it in the console; there App Check attests with the reCAPTCHA site key (see firebase-config.js).
+        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+            document.write('<script src="debug-token.js"><\/script>');
+        }
+    </script>
+    <script>
+        (function () {
+            function show(msg) {
+                var box = document.getElementById("outputBox");
+                var badge = document.getElementById("nanoStatusBadge");
+                if (badge && /Probing/.test(badge.textContent)) badge.textContent = "Startup error: see console";
+                if (box) { var d = document.createElement("div"); d.className = "font-mono text-xs text-rose-400 mb-1"; d.textContent = "[STARTUP ERROR] " + msg; box.appendChild(d); }
+            }
+            window.addEventListener("error", function (e) {
+                var t = e.target && (e.target.src || e.target.href);
+                var src = t || e.filename || "";
+                if (/debug-token\.js/.test(src)) return;
+                if (/google\.com\/recaptcha/.test(src)) return;
+                show(t ? "failed to load " + t : (e.message || "script error"));
+            }, true);
+            window.addEventListener("unhandledrejection", function (e) { show("unhandled: " + (e.reason && e.reason.message || e.reason)); });
+            setTimeout(function () { if (!window.__hsBooted) show("app.js did not start within 8s. Open DevTools > Console for the red error, turn OFF network throttling, then Application > Clear site data and reload."); }, 8000);
+        })();
+    </script>
+    <script>
+        document.getElementById("btnHeroDemo")?.addEventListener("click", function () {
+            var demo = document.getElementById("btnGuidedDemo");
+            if (demo && !demo.disabled) demo.click();
+            var ws = document.getElementById("workspace");
+            if (ws) ws.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+    </script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>

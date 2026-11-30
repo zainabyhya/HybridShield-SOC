@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /incidents/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.analystId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['analystId','sanitizedLog','threatLevel','rootCause','remediation','powershell','engineUsed','latency','ledgerHash','prevHash','timestamp'])
+        && request.resource.data.keys().hasAll(['analystId','sanitizedLog','threatLevel','rootCause','remediation','powershell','engineUsed','latency','ledgerHash','prevHash','timestamp'])
+        && request.resource.data.threatLevel in ['Low','Medium','High','Critical']
+        && request.resource.data.sanitizedLog is string && request.resource.data.sanitizedLog.size() < 4000
+        && request.resource.data.rootCause is string && request.resource.data.rootCause.size() < 2000
+        && request.resource.data.remediation is string && request.resource.data.remediation.size() < 2000
+        && request.resource.data.powershell is string && request.resource.data.powershell.size() < 2000
+        && request.resource.data.engineUsed is string && request.resource.data.engineUsed.size() < 100
+        && request.resource.data.latency is string && request.resource.data.latency.size() < 20
+        && request.resource.data.ledgerHash.matches('^0x[0-9a-f]{16}$')
+        && request.resource.data.prevHash is string && request.resource.data.prevHash.size() < 40
+        && request.resource.data.timestamp == request.time;
+      allow read: if request.auth != null && resource.data.analystId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
