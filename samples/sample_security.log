@@ -1,0 +1,15 @@
+2026-11-28 01:55:12 Event ID: 4624 - Successful Logon for a.khan@corp.local from 10.20.1.15 (Logon Type 3) on FILESRV-01
+2026-11-28 02:14:07 Event ID: 4625 - Failed Logon for admin@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:14:19 Event ID: 4625 - Failed Logon for svc_backup@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:14:31 Event ID: 4625 - Failed Logon for j.alvarez@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:14:44 Event ID: 4625 - Failed Logon for m.haddad@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:14:58 Event ID: 4625 - Failed Logon for it.support@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:15:10 Event ID: 4625 - Failed Logon for t.nguyen@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:15:23 Event ID: 4625 - Failed Logon for administrator@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:15:37 Event ID: 4625 - Failed Logon for guest@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:16:02 Event ID: 4624 - Successful Logon for it.support@corp.local from 203.0.113.45 (Logon Type 10, RDP) on WS-FIN-04
+2026-11-28 02:18:40 Event ID: 4768 - Kerberos TGT requested for it.support@corp.local from 203.0.113.45 on DC-01
+2026-11-28 02:20:15 Event ID: 4769 - Kerberos service ticket (TGS) requested for svc_sql@corp.local, Ticket Encryption Type 0x17 (RC4-HMAC), from 10.20.9.88
+2026-11-28 02:20:21 Event ID: 4769 - Kerberos service ticket (TGS) requested for svc_backup@corp.local, Ticket Encryption Type 0x17 (RC4-HMAC), from 10.20.9.88
+2026-11-28 02:25:03 Event ID: 4662 - Operation performed on Active Directory object (ms-Mcs-AdmPwd LAPS Password Read by it.support@corp.local from 10.20.4.15)
+2026-11-28 02:31:50 Event ID: 4624 - Successful Logon for b.omar@corp.local from 198.51.100.23 (Logon Type 3) on FILESRV-01

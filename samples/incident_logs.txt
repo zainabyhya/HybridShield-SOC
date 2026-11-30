@@ -1,0 +1,8 @@
+2026-11-15 14:10:02 [INFO] Event ID: 4624 - An account was successfully logged on. SubjectUserName: CORP\FIN-WS01$ | TargetUserName: sara.ahmed@corp.local | IpAddress: 10.24.12.15 | LogonType: 3
+2026-11-15 14:11:18 [INFO] Event ID: 4624 - Standard Kerberos service logon for CORP\HR-LAPTOP09$ from 10.24.14.88 | SID: S-1-5-21-3623811015-3361044348-30300820-1013
+2026-11-15 14:12:45 [WARN] Event ID: 4625 - An account failed to log on. TargetUserName: admin@corp.local | Workstation Name: KALI-EXT | IpAddress: 185.220.101.44 | Status: 0xC000006D (Brute-force sequence 1/15)
+2026-11-15 14:12:47 [WARN] Event ID: 4625 - An account failed to log on. TargetUserName: administrator@corp.local | Workstation Name: KALI-EXT | IpAddress: 185.220.101.44 | Status: 0xC000006D (Brute-force sequence 2/15)
+2026-11-15 14:13:10 [WARN] Event ID: 4769 - A Kerberos service ticket was requested. Account Name: khaled.mansour@corp.local | Service Name: svc_sql_prod | Ticket Encryption Type: 0x17 (RC4-HMAC) | IpAddress: 10.24.18.42 | MAC: 00-1B-63-84-45-E6
+2026-11-15 14:14:05 [CRITICAL] Event ID: 4662 - An operation was performed on an object. SubjectUserName: CORP\svc_backup | Object Name: CN=DC01-PROD,OU=Domain Controllers,DC=corp,DC=local | Attribute: ms-Mcs-AdmPwd (LAPS Password Read) | IpAddress: 10.24.9.201 | Path: C:\Scripts\DumpLAPS.ps1
+2026-11-15 14:14:22 [INFO] Event ID: 4624 - Routine workstation heartbeat logon for CORP\IT-DESK04$ from 10.24.11.30
+2026-11-15 14:15:01 [WARN] Event ID: 4768 - A Kerberos authentication ticket (TGT) was requested. Account Name: svc_exchange | Ticket Encryption Type: 0x17 (RC4-HMAC) | IpAddress: 10.24.19.105
